@@ -2,7 +2,7 @@
 
 Relay is a local voice-controlled browser agent. It watches a dedicated Chrome viewport while listening, starts planning on stable partial speech, and holds the action until the transcript is final. Try it on the included travel planner, or point it at your own trusted localhost test app.
 
-[Watch the 26-second demo](media/Relay-demo.mp4) · [Benchmark and limitations](FINDINGS.md) · [Raw trials](results/vision.csv)
+[Watch the 26-second demo](media/Relay-demo.mp4) · [Architecture](ARCHITECTURE.md) · [Benchmarks and limitations](BENCHMARKS.md) · [Raw trials](results/vision.csv)
 
 ![Relay using a recorded spoken command to select Kyoto](media/preview.jpg)
 

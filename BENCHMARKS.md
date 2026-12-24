@@ -1,5 +1,7 @@
 # Relay benchmark
 
+[Architecture](ARCHITECTURE.md) · [Installation](README.md#quick-start) · [Raw paired trials](results/vision.csv)
+
 **Question.** Can a browser agent respond within a second by overlapping observation, speech recognition and inference while keeping the model fixed?
 
 **Result.** With local Qwen3.5 4B, every concurrent trial completed within a second of the end of the recorded command. The slowest was 998.44 ms, leaving very little margin. Twelve of twenty finished within a second of the first audio sample. Both versions selected the correct day in all 20 trials.
@@ -30,6 +32,17 @@ The exact-label planner uses the same Vosk model and browser checks. It matches 
 For exact commands, screen capture accounts for much of the avoidable work after transcription. With vision enabled, decoding and speech endpoint detection still dominate. A practical next step is to route exact matches locally and reserve the vision model for ambiguous requests.
 
 ## Method
+
+To repeat the main comparison, start Ollama with the local model installed, follow the [setup instructions](README.md#manual-setup), activate the environment and run these commands from the repository root.
+
+```powershell
+python benchmark.py --samples samples --model qwen3.5:4b --out results/replay.csv
+python benchmark.py --samples samples --out results/labels.csv
+python benchmark.py --n 50 --out results/keyboard.csv
+python -m unittest discover -s tests -v
+```
+
+Every CSV row includes the pair ID, mode, expected day, resulting day, pass flag and planner calls. Compare rows with the same pair ID within a file. A short elapsed time paired with a failed action is a miss.
 
 - **Hardware and software** — Windows, RTX 5050 Laptop GPU, Python 3.11.9, Chrome 159.0.8154.113, Playwright 1.64.1, Ollama 0.40.16, Vosk 0.3.45 with small English US 0.15. The vision model was local `qwen3.5:4b`, temperature zero, thinking disabled. The final run used a 480 × 300 JPEG derived from a 960 × 600 viewport, the same candidate list, prompt and output schema for each pair.
 - **Inputs** — Recording zero for digits one to five for each of four speakers in the Free Spoken Digit Dataset. Each 8 kHz file is resampled to 16 kHz and delivered in paced 20 ms chunks. The recognizer receives quiet onset context and trailing silence. The default silence threshold is 320 ms, with earlier recognizer endpoints possible. A spoken digit requests its corresponding trip day. The initial selection is always a different day. The demo grammar and normalization are shared across modes.
