@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Relay · Browser agent</title>
+<style>
+:root{color-scheme:dark;--green:#bdff87;--muted:#a2acb7;--line:#33383d;--panel:#1b2024}
+*{box-sizing:border-box}body{margin:0;background:#101316;color:#f4f6f7;font:15px "Segoe UI",Arial,sans-serif}
+main{max-width:1450px;margin:auto;padding:0 3.4vw 24px}
+header,.row,.brand,.tools,form,.hint,footer{display:flex;align-items:center}
+header{height:85px;gap:24px}header>span{color:var(--muted);border-left:1px solid #42474b;padding-left:24px;font-size:16px}
+.brand{font-size:28px;font-weight:650;letter-spacing:-1px;gap:12px}
+.logo{display:flex;gap:3px;align-items:center;transform:skew(-12deg);height:31px}
+.logo i{background:var(--green);height:15px;width:5px;border-radius:8px}
+.logo i:nth-child(2){height:30px}.logo i:nth-child(3){height:22px}
+.tools{margin-left:auto;gap:14px}.live{color:var(--green);display:flex;gap:9px;align-items:center;font-weight:500}
+.live:before{content:"";height:7px;width:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px #b9ff8410}
+button,input{font:inherit;border:none;background:transparent;color:inherit}
+button{cursor:pointer;font-weight:500;transition:.16s;border-radius:9px;padding:9px 15px;border:1px solid #42484e}
+button:hover{background:#343c42}button:disabled{opacity:.48;cursor:default}
+button.primary{background:var(--green);color:#172316;font-weight:650;border:0;padding:13px 25px}button.primary:hover{background:#e0ffc6}
+#abort{color:#ffc1b3}button.on{color:var(--green);border-color:#7ca565}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{gap:12px;justify-content:space-between}.label,footer,small,.log time,.chip{font:12px Consolas,monospace;color:var(--muted)}
+.label{letter-spacing:1.4px;text-transform:uppercase;font-weight:600}
+.frame .row{height:50px;padding:0 19px}.frame img{width:100%;aspect-ratio:1.6;display:block;background:#252a2d}
+.sidebar{display:flex;flex-direction:column;gap:16px;min-height:0}
+aside{padding:20px 21px}.stats{display:flex;justify-content:space-between;align-items:center;margin:10px 0 3px}
+.stats strong{font-size:43px;letter-spacing:-2px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--green)}
+.stats span{font-size:18px;color:var(--green)}
+.meter{display:flex;align-items:center;height:50px;gap:4px}
+.meter i{width:4px;border-radius:2px;background:var(--green);opacity:.8;transition:height .15s}
+.feed{position:relative;flex:1;min-height:240px}.log{position:absolute;inset:49px 18px 10px;overflow:hidden;mask-image:linear-gradient(#000 90%,transparent)}
+.entry{padding:10px 3px 12px;border-top:1px solid var(--line)}.entry b{font-size:14px;font-weight:550;color:#bdb1ff;text-transform:capitalize}
+.entry p{margin:3px 0 0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.entry.acted b,.entry.listening b{color:var(--green)}.entry.error b,.entry.stale b,.entry.superseded b{color:#ffb09b}
+form{padding:11px;gap:12px;margin-top:18px}input{flex:1;min-width:0;outline:none;padding:10px;font-size:18px}
+form:focus-within{border-color:#8eb583}.hint{gap:10px;margin:13px 0;flex-wrap:wrap}
+.hint button{font-size:14px;padding:7px 12px;border-radius:20px;color:#c9d0d5;border-color:#373e44}
+.hint .label{margin-right:4px}footer{margin-top:18px;justify-content:space-between}
+#scenario{color:#d0c6ff;font-size:15px;letter-spacing:0}
+@media(max-width:1050px){.grid{grid-template-columns:minmax(0,1fr) 265px}.meter,header>span{display:none}main{padding:0 14px}.stats strong{font-size:32px}}
+@media(max-width:800px){.grid{display:block}.sidebar{display:grid;grid-template-columns:1fr 1fr;margin-top:14px}.tools{gap:6px}header{gap:5px}.live,footer{display:none}}
+</style>
+<main>
+<header><div class="brand"><div class="logo"><i></i><i></i><i></i><i></i></div>Relay</div>
+<span>Browser agent</span><div class="tools"><div class="live" id="status">Observing</div>
+<button id="run">▷ &nbsp;Run demo</button><button id="abort">■ &nbsp;Stop</button></div></header>
+<div class="grid">
+<div class="panel frame"><div class="row"><span class="label">Live viewport</span><span id="scenario"></span><small id="rate"></small></div>
+<img alt="Live browser screen" id="view"></div>
+<div class="sidebar">
+<aside class="panel"><div class="label">Last action</div>
+<div class="stats"><div><strong id="elapsed">—</strong> <span>ms</span></div><div class="meter" id="bars"></div></div>
+<small id="basis">Final intent to action</small></aside>
+<aside class="panel feed"><div class="row"><div class="label">Activity</div><small id="calls">0 plans</small></div>
+<div class="log" id="events"></div></aside></div></div>
+<form class="panel"><button id="mic" type="button">Mic off</button>
+<input id="command" autocomplete="off" placeholder="Try “click day three” or “type tea in search”" maxlength="200" aria-label="Command">
+<button class="primary">Run &nbsp; ↵</button></form>
+<div class="hint" id="hints"><span class="label">Try it</span></div>
+<footer><span id="model"></span><span>Local session &nbsp; · &nbsp; Esc to stop</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+for(const h of [10,18,27,13,35,45,23,12,30,19,9]){
+ const i=document.createElement('i');i.style.height=h+'px';$('bars').append(i)
+}
+function push([kind,msg,ms,stamp]){
+ const entry=document.createElement('div');entry.className='entry '+kind;
+ entry.innerHTML='<div class="row"><b></b><time></time></div><p></p>';
+ entry.querySelector('b').textContent=kind;entry.querySelector('time').textContent=stamp;
+ entry.querySelector('p').textContent=msg;$('events').prepend(entry);
+ if($('events').children.length>10)$('events').lastChild.remove();
+ if(kind==='acted'){$('elapsed').textContent=ms.toFixed(1);$('basis').textContent='Final intent to action'}
+}
+function update(data){
+ if(data.jpeg)$('view').src='data:image/jpeg;base64,'+data.jpeg;
+ $('calls').textContent=data.calls+(data.calls===1?' plan':' plans');$('rate').textContent=data.rate+' fps';
+ $('mic').className=data.mic?'on':'';$('mic').textContent=data.mic?'Mic on':'Mic off';
+ $('scenario').textContent=data.scenario;$('model').textContent=data.model;
+ $('run').disabled=data.demo||data.external;$('status').textContent=data.mic?'Listening':'Observing';
+ data.events.forEach(push);
+ if(data.voice){$('elapsed').textContent=data.voice.toFixed(1);$('basis').textContent='End of recording to action'}
+}
+for(const cmd of ['Click day three','Save tea ceremony','Open saved','Next day','Type park in search']){
+ const b=document.createElement('button');b.textContent=cmd;b.onclick=()=>send('cmd',cmd);$('hints').append(b)
+}
+$('mic').onclick=()=>send('mic','');$('run').onclick=()=>send('demo','');$('abort').onclick=()=>send('stop','');
+window.onkeydown=e=>{if(e.key==='Escape')send('stop','')};
+document.querySelector('form').onsubmit=e=>{e.preventDefault();send('cmd',$('command').value);$('command').value=''}
+</script></html>

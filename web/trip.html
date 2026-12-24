@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Roam · Japan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbfaf6;color:#243137;font:17px Arial,sans-serif}
+main{margin:0 41px}header,nav,.line,li,.bar{display:flex;align-items:center}
+header{height:74px;gap:20px}strong{font-size:26px;letter-spacing:-1.5px}strong i{letter-spacing:-6px;color:#e65e36;margin-right:9px}
+header span,.tag{font-size:13px;letter-spacing:1.6px;font-weight:bold;color:#636d70}
+button,input{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer}
+button{border-radius:22px;padding:10px 18px}header button{margin-left:auto;border:1px solid #ccd1cd}
+section{height:215px;border-radius:17px;position:relative;overflow:hidden;isolation:isolate;padding:38px;color:white}
+svg{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+section .tag{color:#fff}h1{font:normal 64px Georgia;margin:8px 0 6px;letter-spacing:-2px}
+nav{gap:7px;margin:20px 0;border-bottom:1px solid #dae0dd;padding-bottom:16px}
+nav button{font-weight:600;font-size:16px}button[aria-pressed=true]{background:#203e3d;color:#fff}
+nav button:last-child{margin-left:auto;color:#bc4426}
+.line{justify-content:space-between}h2{font:normal 29px Georgia;margin:0}
+input{cursor:text;border:1px solid #cdd5cf;padding:9px 16px;border-radius:22px;width:224px;background:white;font-size:16px}
+ul{padding:0;margin:12px 0}li{height:61px;gap:20px;border-bottom:1px solid #e1e4e0}
+time{color:#677574;font-size:15px}li i{height:11px;width:11px;background:#f0925c;border-radius:50%}
+li:nth-child(even) i{background:#58a598}li button{margin-left:auto;font-size:15px;background:#edf0ec}
+li button[aria-pressed=true]{background:#ffe0ce;color:#8f3922}
+</style>
+<main><header><strong><i>◒◒</i> roam</strong><span> / &nbsp; MY TRIPS</span><button id="saved">♡ &nbsp; Saved</button></header>
+<section><svg viewBox="0 0 878 215" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f79270"/><stop offset="1" stop-color="#ffe8b2"/></linearGradient>
+<linearGradient id="veil"><stop stop-color="#102c39" stop-opacity=".94"/><stop offset=".68" stop-color="#102c39" stop-opacity="0"/></linearGradient></defs>
+<rect width="878" height="215" fill="url(#sky)"/><circle cx="681" cy="82" r="58" fill="#fff4bd"/>
+<path fill="#c77561" d="M0 101L325 120 420 90 460 114 528 94 675 145 780 98 878 69V215H0"/>
+<path fill="#54727b" d="M284 177Q460 144 539 45L576 44Q645 124 789 171V215H284"/>
+<path fill="#ffe9ca" d="M491 93Q520 69 539 45L576 44 616 83 578 68 584 84 551 65 531 85 537 70Z"/>
+<path fill="#355965" d="M0 48L150 92 280 76 420 144 482 133 608 170 729 134 778 130 878 88V215H0"/>
+<path fill="#8ca9a5" d="M210 167H878V215H0"/><path fill="#ffce96" d="M596 171H750L683 175 738 179H628L687 174M635 187H700L667 191Z"/>
+<path fill="#143e47" d="M0 82L105 90 278 124 343 162 485 182 508 215H0M540 215L743 178 878 114V215"/>
+<g fill="#12333b" transform="translate(752 29)"><path d="M40 0L43 28Q65 41 79 38L67 46H55V55L82 64 70 68H56V78L88 89 74 94H57V106L89 117 77 122H60V161H20V122H4L-8 117 24 106V94H7L-6 89 25 78V68H11L0 64 26 55V46H14L2 38Q19 40 38 28Z"/>
+<path stroke="#ed9166" stroke-width="4" stroke-dasharray="6 4" d="M29 51h26M28 74h28M27 100h30M24 129h34"/></g>
+<rect width="878" height="215" fill="url(#veil)"/></svg>
+<div class="tag">JAPAN &nbsp; / &nbsp; 5 DAYS</div><h1 id="city"></h1><div id="caption"></div></section>
+<nav id="tabs"></nav><div class="line"><h2 id="heading">Itinerary</h2>
+<input id="query" aria-label="search" type="search" placeholder="Search activities"></div><ul id="items"></ul></main>
+<script>
+const days=[
+ ['Tokyo','City lights & hidden lanes','Tsukiji market','Shibuya crossing'],
+ ['Hakone','A day below Mount Fuji','Lake Ashi cruise','Forest walk'],
+ ['Kyoto','Gardens & old streets','Bamboo grove','Tea ceremony'],
+ ['Nara','Temples & deer trails','Nara park','Lantern walk'],
+ ['Osaka','An evening by the river','Castle gardens','Street food tour']
+];
+let day=1, bookmarks=new Set(), only=false;
+function action(name,label,fn,active){
+ const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',name);
+ b.onclick=fn;if(active!==undefined)b.setAttribute('aria-pressed',active);return b
+}
+function choose(n){day=n;only=false;query.value='';render()}
+function render(){
+ const d=days[day-1];city.textContent=d[0];caption.textContent=d[1];
+ saved.setAttribute('aria-label','Saved');saved.setAttribute('aria-pressed',only);
+ tabs.replaceChildren(...days.map((_,i)=>action('Day '+(i+1),'Day '+(i+1),()=>choose(i+1),i+1===day&&!only)),
+ action('Next day','Next day  →',()=>choose(day%5+1)));
+ const q=query.value.toLowerCase();
+ heading.textContent=q?'Search results':only?'Saved activities':'Day '+day+' itinerary';
+ items.replaceChildren();
+ for(const entry of days){
+   if(!only&&!q&&entry!==d)continue;
+   entry.slice(2).forEach((name,i)=>{
+     const on=bookmarks.has(name);
+     if(!name.toLowerCase().includes(q)||(only&&!on))return;
+     const li=document.createElement('li');li.innerHTML='<time>'+(i?'14:00':'09:00')+'</time><i></i>';
+     li.append(name,action((on?'Remove ':'Save ')+name,on?'♥ Saved':'♡ Save',()=>{on?bookmarks.delete(name):bookmarks.add(name);render()},on));
+     items.append(li)
+   })
+ }
+ if(!items.children.length)items.textContent='No activities here yet.';
+}
+saved.onclick=()=>{only=!only;query.value='';render()};query.oninput=render;render();
+</script></html>
